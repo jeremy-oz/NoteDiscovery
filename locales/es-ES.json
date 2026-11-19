@@ -161,6 +161,7 @@
     "exit_hint": "Salir del Modo Zen (Esc)"
   },
   "share": {
+    "button_tooltip_drawing": "Share drawing",
     "button_tooltip": "Compartir nota",
     "modal_title": "Compartir Nota",
     "not_shared_description": "Esta nota no está compartida actualmente. Crea un enlace para compartirla con cualquiera.",

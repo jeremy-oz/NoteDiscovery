@@ -161,6 +161,7 @@
     "exit_hint": "Zen-Modus beenden (Esc)"
   },
   "share": {
+    "button_tooltip_drawing": "Share drawing",
     "button_tooltip": "Notiz teilen",
     "modal_title": "Notiz teilen",
     "not_shared_description": "Diese Notiz ist derzeit nicht geteilt. Erstellen Sie einen Link, um sie mit anderen zu teilen.",

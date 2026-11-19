@@ -9214,9 +9214,15 @@ function noteApp() {
             return typeof detail === 'string' && detail ? detail : 'Unknown error';
         },
 
+        /** What the share modal acts on: the open note, or the open Excalidraw scene (fork). */
+        _shareTarget() {
+            if (this.currentNote) return this.currentNote;
+            return this.currentMediaType === 'excalidraw' ? (this.currentMedia || '') : '';
+        },
+
         // Open share modal and fetch current share status
         async openShareModal() {
-            if (!this.currentNote) return;
+            if (!this._shareTarget()) return;
             
             clearTimeout(this._shareResetTid);
             // Reset state BEFORE showing modal to prevent flicker
@@ -9229,7 +9235,7 @@ function noteApp() {
             this.shareSlugState = '';
             
             try {
-                const notePath = this.currentNote.replace('.md', '');
+                const notePath = this._shareTarget().replace('.md', '');
                 const encodedPath = notePath.split('/').map(segment => encodeURIComponent(segment)).join('/');
                 const response = await fetch(`/api/share/${encodedPath}`);
                 
@@ -9251,12 +9257,12 @@ function noteApp() {
         
         // Create a share link for the current note (with current theme)
         async createShareLink() {
-            if (!this.currentNote) return;
+            if (!this._shareTarget()) return;
             
             this.shareLoading = true;
             
             try {
-                const notePath = this.currentNote.replace('.md', '');
+                const notePath = this._shareTarget().replace('.md', '');
                 const encodedPath = notePath.split('/').map(segment => encodeURIComponent(segment)).join('/');
                 const body = { theme: this.currentTheme || 'light' };
                 if (!this.shareUseRandomLink && this.shareSlug) body.slug = this.shareSlug;
@@ -9272,7 +9278,7 @@ function noteApp() {
                     this.shareSlug = this.shareInfo.token || '';
                     this.shareSlugState = '';
                     // Update the shared paths set
-                    this._sharedNotePaths.add(this.currentNote);
+                    this._sharedNotePaths.add(this._shareTarget());
                     this._syncSharedNotePathsList();
                 } else {
                     const error = await response.json();
@@ -9297,7 +9303,7 @@ function noteApp() {
          * resolving the moment the new one starts.
          */
         async updateShareLinkSlug() {
-            if (!this.currentNote || !this.shareSlugChanged() || !this.canSubmitShareLink()) return;
+            if (!this._shareTarget() || !this.shareSlugChanged() || !this.canSubmitShareLink()) return;
             
             const ok = await this.confirmModalAsk({
                 message: this.t('share.confirm_slug_change'),
@@ -9309,7 +9315,7 @@ function noteApp() {
             this.shareLoading = true;
             
             try {
-                const notePath = this.currentNote.replace('.md', '');
+                const notePath = this._shareTarget().replace('.md', '');
                 const encodedPath = notePath.split('/').map(segment => encodeURIComponent(segment)).join('/');
                 const response = await fetch(`/api/share/${encodedPath}`, {
                     method: 'POST',
@@ -9364,7 +9370,7 @@ function noteApp() {
         
         // Revoke share link
         async revokeShareLink() {
-            if (!this.currentNote) return;
+            if (!this._shareTarget()) return;
             
             const ok = await this.confirmModalAsk({
                 message: this.t('share.confirm_revoke'),
@@ -9376,7 +9382,7 @@ function noteApp() {
             this.shareLoading = true;
             
             try {
-                const notePath = this.currentNote.replace('.md', '');
+                const notePath = this._shareTarget().replace('.md', '');
                 const encodedPath = notePath.split('/').map(segment => encodeURIComponent(segment)).join('/');
                 const response = await fetch(`/api/share/${encodedPath}`, {
                     method: 'DELETE'
@@ -9384,7 +9390,7 @@ function noteApp() {
                 
                 if (response.ok) {
                     // Update the shared paths set
-                    this._sharedNotePaths.delete(this.currentNote);
+                    this._sharedNotePaths.delete(this._shareTarget());
                     this._syncSharedNotePathsList();
                     // Nothing is left to do here, and dropping back to the "create a
                     // link" step offers to undo what was just confirmed.

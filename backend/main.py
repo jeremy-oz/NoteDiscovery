@@ -23,7 +23,7 @@ import zipfile
 from pathlib import Path
 from typing import Dict, List, Literal, Optional
 from html import escape as html_escape
-from urllib.parse import quote_plus, parse_qs, urlparse
+from urllib.parse import quote_plus, parse_qs, urlparse, quote
 import hashlib
 import aiofiles
 from datetime import datetime
@@ -96,6 +96,7 @@ from .export import (
     attachment_content_disposition,
 )
 from .mcp_http import build_mcp_router
+from .share_scene import generate_shared_scene_html
 
 # Load configuration
 config_path = Path(__file__).parent.parent / "config.yaml"
@@ -1151,6 +1152,8 @@ async def move_media_endpoint(request: Request, data: dict):
         import shutil
         shutil.move(str(old_full_path), str(new_full_path))
         _scan_cache_invalidate()
+        # A shared Excalidraw scene keeps its link when renamed or moved (fork)
+        update_token_path(notes_dir, old_path, new_path)
 
         return {"success": True, "message": "Media moved successfully", "newPath": new_path}
         
@@ -2279,6 +2282,17 @@ def _share_base_url(request: Request) -> str:
     return str(request.base_url).rstrip('/')
 
 
+def _is_scene_path(path: str) -> bool:
+    return path.lower().endswith('.excalidraw')
+
+
+def _share_target_path(path: str) -> str:
+    """Vault path a share call refers to: an Excalidraw scene as given (fork), anything else as a note."""
+    if _is_scene_path(path) or path.endswith('.md'):
+        return path
+    return f"{path}.md"
+
+
 @api_router.post("/share/{note_path:path}", tags=["Sharing"])
 @limiter.limit("30/minute")
 async def create_share(request: Request, note_path: str, data: dict = None):
@@ -2303,13 +2317,14 @@ async def create_share(request: Request, note_path: str, data: dict = None):
             if data.get('slug') not in (None, ''):
                 slug = data.get('slug')
         
-        # Add .md extension if not present
-        if not note_path.endswith('.md'):
-            note_path = f"{note_path}.md"
+        note_path = _share_target_path(note_path)
         
-        # Check if note exists
-        content = get_note_content(notes_dir, note_path)
-        if content is None:
+        # Check if the note (or Excalidraw scene) exists
+        if _is_scene_path(note_path):
+            scene_file = Path(notes_dir) / note_path
+            if not validate_path_security(notes_dir, scene_file) or not scene_file.is_file():
+                raise HTTPException(status_code=404, detail="Drawing not found")
+        elif get_note_content(notes_dir, note_path) is None:
             raise HTTPException(status_code=404, detail="Note not found")
         
         # Create or get existing token (with theme)
@@ -2350,9 +2365,7 @@ async def get_share_status(request: Request, note_path: str):
     try:
         notes_dir = config['storage']['notes_dir']
         
-        # Add .md extension if not present
-        if not note_path.endswith('.md'):
-            note_path = f"{note_path}.md"
+        note_path = _share_target_path(note_path)
         
         # Get share info
         info = get_share_info(notes_dir, note_path)
@@ -2416,9 +2429,7 @@ async def delete_share(request: Request, note_path: str):
     try:
         notes_dir = config['storage']['notes_dir']
         
-        # Add .md extension if not present
-        if not note_path.endswith('.md'):
-            note_path = f"{note_path}.md"
+        note_path = _share_target_path(note_path)
         
         # Revoke token
         success = revoke_share_token(notes_dir, note_path)
@@ -2452,6 +2463,25 @@ async def view_shared_note(request: Request, token: str):
         
         note_path = share_info['path']
         theme = share_info.get('theme', 'light')
+        
+        # Fork: an Excalidraw scene is shared as Excalidraw itself, view only.
+        # Someone who is logged in goes to the real editor instead (?view=1
+        # shows them what a visitor sees).
+        if _is_scene_path(note_path):
+            scene_file = notes_dir / note_path
+            if not validate_path_security(str(notes_dir), scene_file) or not scene_file.is_file():
+                delete_token_for_note(str(notes_dir), note_path)
+                raise HTTPException(status_code=404, detail="Drawing no longer exists")
+            if (auth_enabled() and request.session.get('authenticated')
+                    and request.query_params.get('view') != '1'):
+                return RedirectResponse(url='/' + quote(note_path), status_code=302)
+            is_dark = 'dark' in theme.lower() or theme in ['dracula', 'nord', 'monokai', 'cobalt2', 'gruvbox-dark']
+            return HTMLResponse(content=generate_shared_scene_html(
+                title=Path(note_path).stem,
+                scene_json=scene_file.read_text(encoding='utf-8'),
+                is_dark=is_dark,
+                version=config['app']['version'],
+            ))
         
         # Read note content
         content = get_note_content(str(notes_dir), note_path)

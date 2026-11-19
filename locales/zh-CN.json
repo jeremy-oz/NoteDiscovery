@@ -161,6 +161,7 @@
     "exit_hint": "退出禅模式 (Esc)"
   },
   "share": {
+    "button_tooltip_drawing": "Share drawing",
     "button_tooltip": "分享笔记",
     "modal_title": "分享笔记",
     "not_shared_description": "此笔记当前未分享。创建链接以与任何人分享。",

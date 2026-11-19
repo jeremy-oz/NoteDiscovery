@@ -161,6 +161,7 @@
     "exit_hint": "Izhod iz zen načina (Esc)"
   },
   "share": {
+    "button_tooltip_drawing": "Share drawing",
     "button_tooltip": "Deli zapis",
     "modal_title": "Deli zapis",
     "not_shared_description": "Ta zapis trenutno ni deljen. Ustvarite povezavo za deljenje z drugimi.",

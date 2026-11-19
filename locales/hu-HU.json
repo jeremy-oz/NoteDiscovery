@@ -161,6 +161,7 @@
     "exit_hint": "Kilépés a Zen Módból (Esc)"
   },
   "share": {
+    "button_tooltip_drawing": "Share drawing",
     "button_tooltip": "Jegyzet megosztása",
     "modal_title": "Jegyzet Megosztása",
     "not_shared_description": "Ez a jegyzet jelenleg nincs megosztva. Hozz létre egy linket, hogy megoszthasd bárkivel.",

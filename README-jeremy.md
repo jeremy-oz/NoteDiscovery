@@ -34,6 +34,15 @@ Smaller fork changes to upstream behaviour:
   **not** rewritten: a toast says how many notes still mention the old filename.
   Logic is `renameCurrentMedia()` in `app.js`.
 
+- **An Excalidraw scene can be shared by link**, like a note. The Share button
+  in the top bar appears for an open scene; the same `/api/share/<path>` calls
+  accept a `*.excalidraw` path. The public `/share/<token>` page is Excalidraw
+  itself in view mode (pan and zoom, no editing), with the scene inlined, so a
+  visitor needs no login and cannot write anything. Someone who is logged in is
+  sent to the real editor instead; `?view=1` shows them the visitor's page. The
+  link follows the scene when it is renamed or moved. The page is built in
+  `backend/share_scene.py`; `_shareTarget()` in `app.js` picks note or scene.
+
 | | |
 |---|---|
 | Branch | `feature/excalidraw-editor` |

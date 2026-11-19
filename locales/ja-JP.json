@@ -161,6 +161,7 @@
     "exit_hint": "集中モードを終了 (Esc)"
   },
   "share": {
+    "button_tooltip_drawing": "Share drawing",
     "button_tooltip": "ノートを共有",
     "modal_title": "ノートを共有",
     "not_shared_description": "このノートは現在共有されていません。リンクを作成して誰とでも共有できます。",
